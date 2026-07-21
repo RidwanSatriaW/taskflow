@@ -28,7 +28,7 @@ jobs:
           tags: |
             satria47/taskflow-app:latest
             satria47/taskflow-app:${{ github.sha }}
-        
+
       - name: Build and Push Nginx Image
         uses: docker/build-push-action@v6
         with:
@@ -38,3 +38,22 @@ jobs:
           tags: |
             satria47/taskflow-nginx:latest
             satria47/taskflow-nginx:${{ github.sha }}
+      
+      - name: Test SSH Connection
+        run: |
+          ssh -o StrictHostKeyChecking=no ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} "echo Connected Successfully"
+      
+      - name: Setup SSH
+        run: |
+          mkdir -p ~/.ssh
+          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
+
+      - name: Deploy to Production
+        run: |
+          ssh ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }} << 'EOF'
+            cd ~/apps/taskflow
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml up -d
+          EOF
