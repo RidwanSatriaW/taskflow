@@ -1,0 +1,68 @@
+services:
+
+  app:
+    image: satria47/taskflow-app:1.0.0
+
+    container_name: taskflow-app
+
+    working_dir: /var/www
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+    
+    networks:
+      - taskflow
+
+  nginx:
+    image: satria47/taskflow-nginx:1.0.0
+
+    container_name: taskflow-nginx
+
+    restart: unless-stopped
+
+    ports:
+      - "80:80"
+
+    depends_on:
+      app:
+        condition: service_started
+
+    networks:
+      - taskflow
+  
+  mysql:
+    image: mysql:8.4
+
+    container_name: taskflow-mysql
+
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: taskflow
+      MYSQL_ROOT_PASSWORD: root
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -p$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+    networks:
+      - taskflow
+
+volumes:
+  mysql_data:
+  
+networks:
+  taskflow:
+
+

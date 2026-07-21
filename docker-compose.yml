@@ -1,0 +1,68 @@
+services:
+
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+
+    container_name: taskflow-app
+
+    working_dir: /var/www
+
+    volumes:
+      - ./:/var/www
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+    networks:
+      - taskflow
+  
+  nginx:
+    build:
+      context: .
+      dockerfile: docker/nginx/Dockerfile
+
+    container_name: taskflow-nginx
+
+    ports:
+      - "8080:80"
+
+    volumes:
+      - ./:/var/www
+
+    depends_on:
+      - app
+
+    networks:
+      - taskflow
+  
+  mysql:
+    image: mysql:8.4
+
+    container_name: taskflow-mysql
+
+    restart: unless-stopped
+
+    environment:
+      MYSQL_DATABASE: taskflow
+      MYSQL_ROOT_PASSWORD: root
+
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+    networks:
+      - taskflow
+
+volumes:
+  mysql_data:
+
+networks:
+  taskflow:
