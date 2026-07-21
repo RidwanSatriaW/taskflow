@@ -19,5 +19,10 @@ jobs:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
 
-      - name: Login Success
-        run: echo "Docker Hub Login Success"
+      - name: Build App Image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: docker/php/Dockerfile
+          push: false
+          tags: satria47/taskflow-app:latest
